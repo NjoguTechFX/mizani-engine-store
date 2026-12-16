@@ -3,7 +3,7 @@
   functions = "netlify/functions"
 
 [build.environment]
-  SECRETS_SCAN_OMIT_KEYS = "PAYPAL_ENV,PAYPAL_CLIENT_ID,CHECKERS_FIRESTORE_DB"
+  SECRETS_SCAN_OMIT_KEYS = "PAYPAL_ENV,PAYPAL_CLIENT_ID,CHECKERS_FIRESTORE_DB,LUDO_FIRESTORE_DB"
 
 [[redirects]]
   from = "/checkout"
