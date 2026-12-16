@@ -168,18 +168,27 @@
       }
     ];
 
-    const releaseInfo = { checkers: null, ludo: null };
+    const releaseInfo = {
+      checkers: {
+        url: "https://github.com/NjoguTechFX/mizani-engine-store/releases/download/checkers-v1.0.2/3D-Checkers-Crown-Arena.apk",
+        version: "checkers-v1.0.2",
+        sizeMb: "33.9 MB"
+      },
+      ludo: null
+    };
 
     async function loadReleases() {
       try {
         const res = await fetch("https://api.github.com/repos/NjoguTechFX/mizani-engine-store/releases");
         const list = await res.json();
         if (!Array.isArray(list)) return;
+        const found = { checkers: false, ludo: false };
         for (const rel of list) {
           for (const asset of (rel.assets || [])) {
             if (!asset.name.toLowerCase().endsWith(".apk")) continue;
             const key = asset.name.toLowerCase().includes("ludo") ? "ludo" : "checkers";
-            if (!releaseInfo[key]) {
+            if (!found[key]) {
+              found[key] = true;
               releaseInfo[key] = {
                 url: asset.browser_download_url,
                 version: rel.tag_name || "v1.0",
@@ -231,7 +240,7 @@
               <p class="desc">${app.summary}</p>
               <div class="actions">
                 <button class="btn btn-ghost" onclick="openApp('${app.id}')">Screenshots &amp; Info</button>
-                <a class="btn btn-primary" href="${dlUrl}" target="_blank" rel="noopener">Download APK</a>
+                <a class="btn btn-primary" href="${dlUrl}" rel="noopener">Download APK</a>
               </div>
             </div>
           </article>
@@ -263,7 +272,7 @@
             <div class="app-sub">${app.sub} • ${app.minAndroid}</div>
           </div>
         </div>
-        <a class="btn btn-primary" style="display:block;width:100%;margin-bottom:14px" href="${dlUrl}" target="_blank" rel="noopener">
+        <a class="btn btn-primary" style="display:block;width:100%;margin-bottom:14px" href="${dlUrl}" rel="noopener">
           Download ${app.name} (${rel ? rel.sizeMb : "Latest APK"})
         </a>
         <div class="shots">
