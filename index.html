@@ -3,17 +3,261 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Mizani Engine Store</title>
+  <title>Mizani Engine Store — 3D Board Games</title>
   <style>
-    body { margin:0; font-family:system-ui,sans-serif; background:#0e0b09; color:#f8f1e5; padding:32px 18px; text-align:center; }
-    h1 { color:#f6d365; margin-bottom:8px; }
-    p { color:#cbbba4; max-width:520px; margin:0 auto 24px; }
-    a.btn { display:inline-block; background:#f6d365; color:#1c140d; padding:12px 22px; border-radius:12px; font-weight:700; text-decoration:none; }
+    :root {
+      --bg:#0d0a08; --surface:#18120e; --card:#211913; --border:rgba(212,175,55,.28);
+      --gold:#f6d365; --gold2:#d4af37; --text:#faf3e8; --muted:#b8a790; --green:#2fd07a;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:radial-gradient(circle at top,#241911 0%,var(--bg) 55%); color:var(--text); }
+    a { color:inherit; text-decoration:none; }
+    .topbar { position:sticky; top:0; z-index:20; backdrop-filter:blur(14px); background:rgba(13,10,8,.86); border-bottom:1px solid var(--border); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.5px; color:var(--gold); font-size:17px; }
+    .brand-mark { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#3b2916,#19110a); border:1px solid var(--gold2); display:grid; place-items:center; font-weight:900; color:var(--gold); }
+    .trust-pill { font-size:11px; padding:5px 10px; border-radius:99px; background:rgba(47,208,122,.12); border:1px solid rgba(47,208,122,.4); color:#8bf2b8; font-weight:600; white-space:nowrap; }
+    .wrap { max-width:980px; margin:0 auto; padding:20px 16px 48px; }
+    .hero { background:linear-gradient(135deg,#2a1d13,#15100c); border:1px solid var(--border); border-radius:24px; padding:24px 20px; margin-bottom:24px; }
+    .eyebrow { display:inline-block; font-size:11px; font-weight:700; letter-spacing:1.3px; color:var(--gold); text-transform:uppercase; margin-bottom:8px; }
+    .hero h1 { margin:0 0 8px; font-size:clamp(24px,4vw,34px); }
+    .hero p { margin:0; color:var(--muted); line-height:1.5; max-width:640px; font-size:14px; }
+    .tabs { display:flex; gap:8px; margin:18px 0; overflow-x:auto; }
+    .tab { padding:8px 14px; border-radius:99px; border:1px solid var(--border); background:var(--surface); color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; }
+    .tab.active { background:var(--gold); color:#1a120a; border-color:var(--gold); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:18px; }
+    .app-card { background:var(--card); border:1px solid var(--border); border-radius:22px; overflow:hidden; display:flex; flex-direction:column; transition:transform .18s; }
+    .app-card:hover { transform:translateY(-2px); border-color:var(--gold2); }
+    .banner { height:148px; background:linear-gradient(135deg,#352315,#16100c); position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+    .banner img { width:100%; height:100%; object-fit:cover; }
+    .banner-tag { position:absolute; top:10px; left:10px; background:rgba(13,10,8,.78); border:1px solid var(--border); padding:4px 9px; border-radius:99px; font-size:11px; color:var(--gold); font-weight:700; }
+    .card-body { padding:16px; display:flex; flex-direction:column; gap:14px; flex:1; }
+    .app-head { display:flex; gap:14px; align-items:center; }
+    .icon-box { width:68px; height:68px; border-radius:18px; background:#140e0a; border:1px solid var(--border); flex-shrink:0; overflow:hidden; display:grid; place-items:center; font-size:28px; }
+    .icon-box img { width:100%; height:100%; object-fit:cover; }
+    .app-title { margin:0; font-size:18px; font-weight:800; }
+    .app-sub { font-size:12px; color:var(--muted); margin-top:3px; }
+    .stats { display:flex; gap:10px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+    .stats span { background:var(--surface); padding:4px 9px; border-radius:8px; border:1px solid rgba(255,255,255,.06); }
+    .desc { margin:0; font-size:13px; color:#d8cbb8; line-height:1.5; }
+    .actions { display:flex; gap:10px; margin-top:auto; }
+    .btn { flex:1; text-align:center; padding:11px 14px; border-radius:14px; font-weight:700; font-size:13px; cursor:pointer; border:none; }
+    .btn-primary { background:linear-gradient(180deg,#fce08b,#dfa935); color:#1a120a; }
+    .btn-ghost { background:var(--surface); color:var(--text); border:1px solid var(--border); }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.78); z-index:50; display:none; align-items:flex-end; justify-content:center; }
+    .modal-bg.open { display:flex; }
+    .sheet { width:100%; max-width:720px; max-height:92vh; overflow-y:auto; background:var(--surface); border-top-left-radius:26px; border-top-right-radius:26px; border:1px solid var(--border); padding:22px 18px 34px; }
+    .sheet-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .close-btn { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:99px; padding:6px 13px; font-weight:700; cursor:pointer; }
+    .shots { display:flex; gap:12px; overflow-x:auto; padding:6px 0 12px; }
+    .shot { width:165px; height:320px; border-radius:16px; background:var(--card); border:1px solid var(--border); flex-shrink:0; overflow:hidden; display:grid; place-items:center; color:var(--muted); font-size:12px; text-align:center; padding:8px; }
+    .shot img { width:100%; height:100%; object-fit:cover; }
+    .box { background:var(--card); border:1px solid rgba(255,255,255,.07); border-radius:16px; padding:14px; margin-top:14px; }
+    .box h3 { margin:0 0 8px; font-size:14px; color:var(--gold); }
+    .box ul { margin:0; padding-left:18px; color:#d8cbb8; font-size:13px; line-height:1.65; }
+    footer { margin-top:34px; padding-top:18px; border-top:1px solid var(--border); display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; font-size:12px; color:var(--muted); }
   </style>
 </head>
 <body>
-  <h1>Mizani Engine Store</h1>
-  <p>Official home of 3D Checkers: Crown Arena and 3D Ludo: Dice Arena.</p>
-  <a class="btn" href="https://github.com/NjoguTechFX/mizani-engine-store/releases">Download Latest APKs</a>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">M|E</div>Mizani Engine Store</div>
+    <span class="trust-pill">PayPal Verified • Direct APK</span>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <span class="eyebrow">Official Studio Storefront</span>
+      <h1>Classic Board Games Rebuilt in 3D</h1>
+      <p>Download the latest official Android APKs powered by Mizani Engine. Play offline vs Smart AI, challenge friends locally or online, customize your tabletop, and top up coins safely with PayPal.</p>
+    </section>
+
+    <div class="tabs">
+      <button class="tab active" onclick="filterApps('all', this)">All Games (2)</button>
+      <button class="tab" onclick="filterApps('strategy', this)">Strategy</button>
+      <button class="tab" onclick="filterApps('dice', this)">Family & Dice</button>
+    </div>
+
+    <section class="grid" id="appsGrid"></section>
+
+    <footer>
+      <div>© 2026 Mizani Engine • NjoguTechFX</div>
+      <div><a href="/privacy.html">Privacy Policy</a> · <a href="mailto:nurusoundchapel@gmail.com">Support</a> · <a href="https://github.com/NjoguTechFX/mizani-engine-store/releases">All Releases</a></div>
+    </footer>
+  </main>
+
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <script>
+    const RELEASES_PAGE = "https://github.com/NjoguTechFX/mizani-engine-store/releases";
+    const APPS = [
+      {
+        id: "checkers",
+        cat: "strategy",
+        name: "3D Checkers: Crown Arena",
+        sub: "Mizani Engine • Board Strategy",
+        rating: "4.9 ★",
+        minAndroid: "Android 7.0+",
+        badge: "AFRICAN & CLASSIC RULES",
+        emoji: "👑",
+        icon: "assets/checkers/icon.png",
+        banner: "assets/checkers/banner.jpg",
+        shots: ["assets/checkers/screen1.jpg","assets/checkers/screen2.jpg","assets/checkers/screen3.jpg","assets/checkers/screen4.jpg"],
+        summary: "Master tactical 3D checkers with African Flying Kings multi-jump selection, Classic 1-Step rules, 8-Player Knockout Cup, Puzzles, and Online 1v1.",
+        highlights: [
+          "African Flying Kings (multi-jump up to 2–3+ pawns in one move) & Classic 1-Step",
+          "Offline VS AI (Casual, Club, Master), Pass & Play, and 8P Cup",
+          "Online 1v1 & Online AI with fair-play 20s pause protection",
+          "18 Board Themes, 9 Pawn & Crown Styles, Real Photo Avatars & Country Flags"
+        ],
+        whatsNew: "Transparent adaptive icon, permanent theme & setup persistence, strict 20s online pause timer, and PayPal coin checkout."
+      },
+      {
+        id: "ludo",
+        cat: "dice",
+        name: "3D Ludo: Dice Arena",
+        sub: "Mizani Engine • Family & Dice",
+        rating: "4.9 ★",
+        minAndroid: "Android 7.0+",
+        badge: "3D TABLETOP MULTIPLAYER",
+        emoji: "🎲",
+        icon: "assets/ludo/icon.png",
+        banner: "assets/ludo/banner.jpg",
+        shots: ["assets/ludo/screen1.jpg","assets/ludo/screen2.jpg","assets/ludo/screen3.jpg","assets/ludo/screen4.jpg"],
+        summary: "Roll into a polished 3D Ludo tabletop arena with Smart AI rivals, custom house rules, 15 board themes, 9 pawn styles, and online multiplayer.",
+        highlights: [
+          "Offline VS Smart AI (Atlas, Orion, Vega) & Pass & Play up to 4 seats",
+          "Custom Match Rules: FFA, 1 Die, Mercy toggle & Tactical AI",
+          "Online multiplayer arena with coin entry & payouts",
+          "15 Board Themes, 9 Pawn Styles & PayPal-verified coin packs"
+        ],
+        whatsNew: "Connected shared PayPal & Card coin packs, custom rules lobby, and 3D tabletop polish."
+      }
+    ];
+
+    const releaseInfo = { checkers: null, ludo: null };
+
+    async function loadReleases() {
+      try {
+        const res = await fetch("https://api.github.com/repos/NjoguTechFX/mizani-engine-store/releases");
+        const list = await res.json();
+        if (!Array.isArray(list)) return;
+        for (const rel of list) {
+          for (const asset of (rel.assets || [])) {
+            if (!asset.name.toLowerCase().endsWith(".apk")) continue;
+            const key = asset.name.toLowerCase().includes("ludo") ? "ludo" : "checkers";
+            if (!releaseInfo[key]) {
+              releaseInfo[key] = {
+                url: asset.browser_download_url,
+                version: rel.tag_name || "v1.0",
+                sizeMb: (asset.size / (1024 * 1024)).toFixed(1) + " MB"
+              };
+            }
+          }
+        }
+        renderCards(currentFilter);
+      } catch (_) {}
+    }
+
+    let currentFilter = "all";
+    function filterApps(cat, btn) {
+      currentFilter = cat;
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderCards(cat);
+    }
+
+    function renderCards(cat) {
+      const grid = document.getElementById("appsGrid");
+      const items = APPS.filter(a => cat === "all" || a.cat === cat);
+      grid.innerHTML = items.map(app => {
+        const rel = releaseInfo[app.id];
+        const dlUrl = rel ? rel.url : RELEASES_PAGE;
+        const sizeLabel = rel ? rel.sizeMb : "APK";
+        const verLabel = rel ? rel.version : "Latest";
+        return `
+          <article class="app-card">
+            <div class="banner" onclick="openApp('${app.id}')" style="cursor:pointer">
+              <img src="${app.banner}" alt="${app.name}" onerror="this.style.display='none'">
+              <span class="banner-tag">${app.badge}</span>
+            </div>
+            <div class="card-body">
+              <div class="app-head" onclick="openApp('${app.id}')" style="cursor:pointer">
+                <div class="icon-box">${app.emoji}<img src="${app.icon}" alt="" onload="this.previousSibling.textContent=''" onerror="this.remove()"></div>
+                <div>
+                  <h2 class="app-title">${app.name}</h2>
+                  <div class="app-sub">${app.sub}</div>
+                </div>
+              </div>
+              <div class="stats">
+                <span>${app.rating}</span>
+                <span>${verLabel}</span>
+                <span>${sizeLabel}</span>
+                <span>Free</span>
+              </div>
+              <p class="desc">${app.summary}</p>
+              <div class="actions">
+                <button class="btn btn-ghost" onclick="openApp('${app.id}')">Screenshots & Info</button>
+                <a class="btn btn-primary" href="${dlUrl}" target="_blank" rel="noopener">Download APK</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openApp(id) {
+      const app = APPS.find(a => a.id === id);
+      if (!app) return;
+      const rel = releaseInfo[app.id];
+      const dlUrl = rel ? rel.url : RELEASES_PAGE;
+      document.getElementById("sheet").innerHTML = `
+        <div class="sheet-top">
+          <strong style="color:var(--gold)">App Details</strong>
+          <button class="close-btn" onclick="closeModal()">Close ✕</button>
+        </div>
+        <div class="app-head" style="margin-bottom:14px">
+          <div class="icon-box">${app.emoji}<img src="${app.icon}" alt="" onload="this.previousSibling.textContent=''" onerror="this.remove()"></div>
+          <div>
+            <h2 class="app-title">${app.name}</h2>
+            <div class="app-sub">${app.sub} • ${app.minAndroid}</div>
+          </div>
+        </div>
+        <a class="btn btn-primary" style="display:block;width:100%;margin-bottom:14px" href="${dlUrl}" target="_blank" rel="noopener">
+          Download ${app.name} (${rel ? rel.sizeMb : "Latest APK"})
+        </a>
+        <div class="shots">
+          ${app.shots.map((src, i) => `
+            <div class="shot">
+              <img src="${src}" alt="Screenshot ${i+1}" onerror="this.replaceWith(document.createTextNode('Upload ${src} in GitHub to display screenshot ${i+1}'))">
+            </div>
+          `).join("")}
+        </div>
+        <div class="box">
+          <h3>Key Features</h3>
+          <ul>${app.highlights.map(h => `<li>${h}</li>`).join("")}</ul>
+        </div>
+        <div class="box">
+          <h3>What's New</h3>
+          <p class="desc">${app.whatsNew}</p>
+        </div>
+        <div class="box">
+          <h3>How to Install APK</h3>
+          <ul>
+            <li>Tap <b>Download</b> above and wait for the <code>.apk</code> download to complete.</li>
+            <li>Open the file and tap <b>Allow from this source</b> if Android prompts you.</li>
+            <li>Tap <b>Install</b> and launch!</li>
+          </ul>
+        </div>
+      `;
+      document.getElementById("modalBg").classList.add("open");
+    }
+    function closeModal() { document.getElementById("modalBg").classList.remove("open"); }
+
+    renderCards("all");
+    loadReleases();
+    const hashApp = new URLSearchParams(location.search).get("app");
+    if (hashApp) openApp(hashApp);
+  </script>
 </body>
 </html>
