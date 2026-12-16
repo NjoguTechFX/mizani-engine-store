@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mizani Engine Store — Coin Checkout</title>
+  <style>
+    body { margin:0; font-family:system-ui,sans-serif; background:#120d0a; color:#f8f1e5; display:flex; min-height:100vh; align-items:center; justify-content:center; padding:20px; }
+    .card { width:100%; max-width:420px; background:#1e1610; border:1px solid #d4af37; border-radius:20px; padding:24px; box-shadow:0 16px 40px rgba(0,0,0,.5); }
+    h1 { margin:0 0 6px; font-size:20px; color:#f6d365; }
+    .meta { font-size:14px; color:#cbbba4; margin-bottom:18px; line-height:1.5; }
+    .price { font-size:28px; font-weight:700; color:#fff; margin:8px 0 18px; }
+    .status { margin-top:14px; padding:12px; border-radius:12px; font-size:14px; display:none; }
+    .ok { display:block; background:#143d29; border:1px solid #2fd07a; color:#b8f7d4; }
+    .err { display:block; background:#45181c; border:1px solid #ff5c6c; color:#ffd0d5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Mizani Engine Store</h1>
+    <div class="meta" id="summary">Loading order...</div>
+    <div class="price" id="price"></div>
+    <div id="paypal-buttons"></div>
+    <div class="status" id="status"></div>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const packId = q.get("pack") || "";
+    const coins = Number(q.get("coins") || 0);
+    const usdCents = Number(q.get("usd_cents") || 0);
+    const orderId = q.get("order_id") || "";
+    const userId = q.get("uid") || "";
+    const ref = q.get("ref") || "";
+    const game = q.get("game") || "checkers";
+    const usd = (usdCents / 100).toFixed(2);
+    const statusEl = document.getElementById("status");
+
+    document.getElementById("summary").innerHTML =
+      `Game: <b>${game.toUpperCase()}</b><br>Coins: <b>${coins.toLocaleString()}c</b><br>Order Ref: <b>${ref}</b>`;
+    document.getElementById("price").textContent = `$${usd} USD`;
+
+    function setStatus(msg, ok) {
+      statusEl.className = "status " + (ok ? "ok" : "err");
+      statusEl.textContent = msg;
+    }
+
+    (async () => {
+      if (!packId || !orderId || !userId || !usdCents) {
+        setStatus("Invalid checkout link. Please launch checkout from inside the game.", false);
+        return;
+      }
+      const cfg = await fetch("/.netlify/functions/paypal-config").then(r => r.json());
+      if (!cfg.clientId) {
+        setStatus("PayPal Client ID is missing in Netlify settings.", false);
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(cfg.clientId)}&currency=USD&intent=capture`;
+      s.onload = () => {
+        paypal.Buttons({
+          createOrder: (_, actions) => actions.order.create({
+            purchase_units: [{
+              reference_id: ref || orderId,
+              custom_id: `${userId}:${orderId}:${packId}`,
+              description: `${coins.toLocaleString()} Coins (${ref})`,
+              amount: { currency_code: "USD", value: usd }
+            }]
+          }),
+          onApprove: async (data) => {
+            setStatus("Verifying payment with server...", true);
+            const res = await fetch("/.netlify/functions/verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ game, orderId, userId, packId, referenceCode: ref, paypalOrderId: data.orderID })
+            }).then(r => r.json());
+            setStatus(res.message || "Done!", !!res.verified);
+          },
+          onError: () => setStatus("PayPal checkout failed or was cancelled.", false)
+        }).render("#paypal-buttons");
+      };
+      document.head.appendChild(s);
+    })();
+  </script>
+</body>
+</html>
